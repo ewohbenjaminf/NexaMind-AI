@@ -1,207 +1,158 @@
 
 import './firebase.js'
 import './style.css'
+import { generateStudyContent } from './ai.js'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 document.querySelector('#app').innerHTML = `
-  <div class="app-shell">
+  <header class="navbar">
+    <a class="brand" href="#">
+      <span class="brand-icon">✦</span>
+      <span>NexaMind <span class="brand-ai">AI</span></span>
+    </a>
+    <span class="status"><span class="status-dot"></span> Your AI study companion</span>
+  </header>
 
-    <aside class="sidebar">
-      <a class="brand" href="#">
-        <span class="brand-icon">✦</span>
-        <span>NexaNAS <span class="brand-ai">AI</span></span>
-      </a>
+  <main class="container">
+    <section class="welcome">
+      <span class="eyebrow">LEARN SMARTER · GO FURTHER</span>
+      <h1>Your ideas deserve<br><span>to become knowledge.</span></h1>
+      <p>Turn your notes into clear explanations, useful summaries, quizzes and flashcards with NexaMind AI.</p>
+    </section>
 
-      <div class="sidebar-label">WORKSPACE</div>
-
-      <nav class="sidebar-nav">
-        <button class="nav-item active" data-nav="Overview">
-          <span class="nav-icon">⌂</span>
-          <span>Overview</span>
-        </button>
-
-        <button class="nav-item" data-nav="Documents">
-          <span class="nav-icon">▤</span>
-          <span>Documents</span>
-        </button>
-
-        <button class="nav-item" data-nav="AI Search">
-          <span class="nav-icon">⌕</span>
-          <span>AI Search</span>
-        </button>
-
-        <button class="nav-item" data-nav="Knowledge">
-          <span class="nav-icon">◇</span>
-          <span>Knowledge</span>
-        </button>
-
-        <button class="nav-item" data-nav="Activity">
-          <span class="nav-icon">◷</span>
-          <span>Activity</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <div class="connection-card">
-          <span class="connection-indicator"></span>
-          <div>
-            <strong>NAS not connected</strong>
-            <small>Connection pending</small>
-          </div>
+    <section class="workspace">
+      <div class="section-heading">
+        <div>
+          <h2>Your learning workspace</h2>
+          <p>Start with your notes or a topic you want to understand.</p>
         </div>
+        <span class="offline-label">✦ Hybrid AI workspace</span>
+      </div>
 
-        <button class="nav-item" data-nav="Settings">
-          <span class="nav-icon">⚙</span>
-          <span>Settings</span>
-        </button>
+      <label for="studyInput">Your notes or study topic</label>
+      <textarea id="studyInput" placeholder="Paste your class notes or enter a topic you want to understand..."></textarea>
 
-        <div class="sidebar-footer">
-          NexaNAS AI <span>·</span> Document intelligence
+      <div class="actions">
+        <button class="action-button active" data-action="summarize">✧ Summarize</button>
+        <button class="action-button" data-action="explain">◈ Explain</button>
+        <button class="action-button" data-action="quiz">▤ Create quiz</button>
+        <button class="action-button" data-action="flashcards">▣ Flashcards</button>
+      </div>
+
+      <button id="generateButton" class="generate-button">
+        Generate with NexaMind <span>→</span>
+      </button>
+
+      <div id="result" class="result" aria-live="polite">
+        <div class="result-icon">✦</div>
+        <div>
+          <h3>Your learning results will appear here</h3>
+          <p>Enter some notes or a topic, then choose a learning tool above.</p>
         </div>
       </div>
-    </aside>
+    </section>
 
-    <main class="main-area">
-
-      <header class="topbar">
-        <div class="breadcrumb">
-          <span>Workspace</span>
-          <span class="breadcrumb-divider">/</span>
-          <strong id="currentPage">Overview</strong>
-        </div>
-
-        <div class="topbar-right">
-          <span class="security-label">
-            <span>◆</span> Private workspace
-          </span>
-          <div class="user-avatar">BF</div>
-        </div>
-      </header>
-
-      <div class="page-content">
-
-        <section class="welcome-section">
-          <div>
-            <span class="eyebrow">YOUR INTELLIGENT DOCUMENT WORKSPACE</span>
-            <h1>Your documents.<br><span>One intelligent workspace.</span></h1>
-            <p>
-              Find information, understand your files, and discover useful
-              insights with AI-powered document intelligence.
-            </p>
-          </div>
-        </section>
-
-        <section class="search-panel">
-          <div class="search-heading">
-            <div class="search-symbol">✦</div>
-            <div>
-              <h2>Ask your documents</h2>
-              <p>Find answers across your documents using natural language.</p>
-            </div>
-          </div>
-
-          <textarea
-            id="documentQuestion"
-            placeholder="Ask something like: Find the latest project report and summarise its key findings..."
-          ></textarea>
-
-          <div class="search-bottom">
-            <span class="search-hint">Evidence-backed answers are coming soon.</span>
-            <button id="searchButton" class="primary-button">
-              Search documents <span>→</span>
-            </button>
-          </div>
-
-          <div id="searchMessage" class="search-message" aria-live="polite"></div>
-        </section>
-
-        <section class="stats-grid">
-          <article class="stat-card">
-            <span class="stat-icon">▤</span>
-            <div class="stat-value">0</div>
-            <div class="stat-label">Documents indexed</div>
-          </article>
-
-          <article class="stat-card">
-            <span class="stat-icon">⌕</span>
-            <div class="stat-value">0</div>
-            <div class="stat-label">Searches performed</div>
-          </article>
-
-          <article class="stat-card">
-            <span class="stat-icon">◇</span>
-            <div class="stat-value">0</div>
-            <div class="stat-label">Knowledge insights</div>
-          </article>
-        </section>
-
-        <section class="documents-section">
-          <div class="section-heading">
-            <div>
-              <h2>Recent documents</h2>
-              <p>Your recently accessed files will appear here.</p>
-            </div>
-            <button class="text-button" data-nav="Documents">
-              View all →
-            </button>
-          </div>
-
-          <div class="empty-state">
-            <div class="empty-icon">▤</div>
-            <h3>Your document workspace is waiting</h3>
-            <p>
-              Connect your UGREEN NAS to begin exploring, searching,
-              and understanding your documents.
-            </p>
-            <span class="coming-soon-label">NAS connection not configured</span>
-          </div>
-        </section>
-
-        <footer class="main-footer">
-          <span>NexaNAS AI</span>
-          <span>Private by design. Intelligent by nature.</span>
-        </footer>
-
-      </div>
-    </main>
-  </div>
+    <footer>
+      <span>✦ NexaMind AI</span>
+      <span>Designed to make learning easier.</span>
+    </footer>
+  </main>
 `
 
-// Sidebar navigation
-document.querySelectorAll('[data-nav]').forEach(button => {
-  button.addEventListener('click', () => {
-    const page = button.dataset.nav
+let selectedAction = 'summarize'
 
-    document.querySelectorAll('.nav-item').forEach(item => {
+const generateButton = document.querySelector('#generateButton')
+const studyInput = document.querySelector('#studyInput')
+const result = document.querySelector('#result')
+
+document.querySelectorAll('.action-button').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.action-button').forEach(item => {
       item.classList.remove('active')
     })
 
-    document.querySelectorAll('.nav-item').forEach(item => {
-      if (item.dataset.nav === page) {
-        item.classList.add('active')
-      }
-    })
-
-    document.querySelector('#currentPage').textContent = page
-
-    if (page !== 'Overview') {
-      document.querySelector('#searchMessage').textContent =
-        `${page} workspace is being prepared.`
-    } else {
-      document.querySelector('#searchMessage').textContent = ''
-    }
+    button.classList.add('active')
+    selectedAction = button.dataset.action
   })
 })
 
-// Honest placeholder until document search is connected
-document.querySelector('#searchButton').addEventListener('click', () => {
-  const question = document.querySelector('#documentQuestion').value.trim()
-  const message = document.querySelector('#searchMessage')
+generateButton.addEventListener('click', async () => {
+  const notes = studyInput.value.trim()
 
-  if (!question) {
-    message.textContent = 'Please enter a question about your documents.'
+  if (!notes) {
+    result.innerHTML = `
+      <div class="result-icon">!</div>
+      <div>
+        <h3>Add your notes first</h3>
+        <p>Enter a topic or paste some study notes to continue.</p>
+      </div>
+    `
     return
   }
 
-  message.textContent =
-    'Document search is not connected yet. Your question has not been sent or stored.'
+  generateButton.disabled = true
+  generateButton.textContent = 'Generating...'
+
+  result.innerHTML = `
+    <div class="result-icon">✦</div>
+    <div>
+      <h3>Preparing your learning material...</h3>
+      <p>NexaMind AI is processing your request.</p>
+    </div>
+  `
+
+  try {
+    const response = await generateStudyContent(
+      selectedAction,
+      notes,
+      progress => {
+        result.querySelector('p').textContent =
+          `Preparing on-device AI model: ${progress}%`
+      }
+    )
+
+    const heading = {
+      summarize: 'Your summary',
+      explain: 'Your explanation',
+      quiz: 'Your practice quiz',
+      flashcards: 'Your flashcards'
+    }
+
+    const output = document.createElement('div')
+    output.className = 'ai-response'
+
+const markdown = response.text
+  .replace(/\\+([*_`#])/g, '$1')
+  .replace(/[ \t]+(?=#{1,6}\s)/g, '\n\n')
+  .replace(/[ \t]+(?=(?:[-*+]|\d+\.)\s)/g, '\n')
+
+output.innerHTML = DOMPurify.sanitize(
+  marked.parse(markdown)
+)
+
+    result.innerHTML = `
+      <div class="result-icon">✦</div>
+      <div>
+        <h3>${heading[selectedAction] || 'Your learning results'}</h3>
+        <p>Generated successfully. Inference source: ${response.source}</p>
+      </div>
+    `
+
+    result.appendChild(output)
+
+  } catch (error) {
+    console.error('NexaMind AI error:', error)
+
+    result.innerHTML = `
+      <div class="result-icon">!</div>
+      <div>
+        <h3>AI generation failed</h3>
+        <p>${error.message || 'Something went wrong. Please check your connection and Firebase configuration.'}</p>
+      </div>
+    `
+  } finally {
+    generateButton.disabled = false
+    generateButton.innerHTML = 'Generate with NexaMind <span>→</span>'
+  }
 })
